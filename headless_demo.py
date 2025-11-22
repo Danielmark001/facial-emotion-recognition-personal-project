@@ -117,9 +117,9 @@ def main():
     
     # Initialize webcam
     cap = cv2.VideoCapture(0)
-    
+
     # Check if webcam opened successfully
-    if not cap.isOpened() or True:  # Force fallback for testing
+    if not cap.isOpened():
         print("Error: Could not open webcam.")
         print("Falling back to synthetic image generation...")
         

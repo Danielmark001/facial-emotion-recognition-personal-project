@@ -30,14 +30,21 @@ DEFAULT_COLOR = (200, 200, 200)  # Gray
 def draw_results(frame, results):
     """
     Improved visualization function that ensures probabilities are fully visible.
-    
+
     Args:
         frame: Input image frame
         results: List of result dictionaries containing 'box', 'expression', and 'probabilities'
-        
+
     Returns:
         Annotated frame
     """
+    # Input validation
+    if frame is None or not isinstance(frame, np.ndarray):
+        return frame if frame is not None else np.zeros((480, 640, 3), dtype=np.uint8)
+
+    if frame.size == 0:
+        return np.zeros((480, 640, 3), dtype=np.uint8)
+
     # Make a copy to avoid modifying the original
     output_frame = frame.copy()
     
@@ -186,31 +193,49 @@ def rgb_to_mpl(bgr_color):
 def overlay_image(background, overlay, x, y):
     """
     Overlay an image on top of another with alpha blending.
-    
+
     Args:
         background: Background image
         overlay: Image to overlay
         x: X-coordinate to place overlay
         y: Y-coordinate to place overlay
     """
+    # Input validation
+    if background is None or overlay is None:
+        return
+
+    if not isinstance(background, np.ndarray) or not isinstance(overlay, np.ndarray):
+        return
+
+    if background.size == 0 or overlay.size == 0:
+        return
+
     h, w = overlay.shape[:2]
-    
+
     # Ensure coordinates are within background image
     if x < 0 or y < 0 or x + w > background.shape[1] or y + h > background.shape[0]:
         return
-    
-    # Check if overlay has alpha channel
-    if overlay.shape[2] == 4:
-        # Alpha blending
-        alpha = overlay[:, :, 3] / 255.0
-        alpha = np.dstack([alpha, alpha, alpha])
-        background_part = background[y:y+h, x:x+w]
-        overlay_color = overlay[:, :, :3]
-        
-        # Apply alpha blending
-        background[y:y+h, x:x+w] = (
-            alpha * overlay_color + (1 - alpha) * background_part
-        ).astype(np.uint8)
-    else:
-        # Simple overlay without alpha blending
-        background[y:y+h, x:x+w] = overlay
+
+    # Ensure we have valid dimensions
+    if h <= 0 or w <= 0:
+        return
+
+    try:
+        # Check if overlay has alpha channel
+        if len(overlay.shape) == 3 and overlay.shape[2] == 4:
+            # Alpha blending
+            alpha = overlay[:, :, 3] / 255.0
+            alpha = np.dstack([alpha, alpha, alpha])
+            background_part = background[y:y+h, x:x+w]
+            overlay_color = overlay[:, :, :3]
+
+            # Apply alpha blending
+            background[y:y+h, x:x+w] = (
+                alpha * overlay_color + (1 - alpha) * background_part
+            ).astype(np.uint8)
+        else:
+            # Simple overlay without alpha blending
+            background[y:y+h, x:x+w] = overlay
+    except Exception as e:
+        # Silently fail to avoid breaking the visualization
+        pass

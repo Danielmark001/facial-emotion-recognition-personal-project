@@ -159,24 +159,28 @@ def create_train_val_test_split(csv_path, output_dir="data",
 def convert_csv_to_images(csv_path, output_dir, prefix=""):
     """
     Convert CSV pixel data to image files.
-    
+
     Args:
         csv_path: Path to the CSV file
         output_dir: Directory to save the images
         prefix: Prefix for the image filenames
-        
+
     Returns:
         Dictionary mapping image paths to labels
     """
     import cv2
-    
+
     # Create output directory if it doesn't exist
     os.makedirs(output_dir, exist_ok=True)
-    
+
     # Read the CSV file
     print(f"Reading dataset from {csv_path}...")
-    df = pd.read_csv(csv_path)
-    
+    try:
+        df = pd.read_csv(csv_path)
+    except Exception as e:
+        print(f"Error reading CSV file: {e}")
+        return {}
+
     # Mapping of class indices to emotions
     emotion_map = {
         0: 'angry',
@@ -187,36 +191,57 @@ def convert_csv_to_images(csv_path, output_dir, prefix=""):
         5: 'surprise',
         6: 'neutral'
     }
-    
+
     # Create subdirectories for each emotion
     for emotion in emotion_map.values():
         os.makedirs(os.path.join(output_dir, emotion), exist_ok=True)
-    
+
     # Convert pixels to images
     print(f"Converting {len(df)} samples to images...")
     image_paths = {}
-    
+    errors = 0
+
     for i, row in tqdm(df.iterrows(), total=len(df)):
-        # Get emotion label
-        emotion_idx = row['emotion']
-        emotion = emotion_map[emotion_idx]
-        
-        # Convert pixel string to image
-        pixels = np.array(row['pixels'].split(), dtype='float32')
-        img = pixels.reshape(48, 48).astype('uint8')
-        
-        # Create filename
-        filename = f"{prefix}_{i:06d}_{emotion}.png"
-        img_path = os.path.join(output_dir, emotion, filename)
-        
-        # Save image
-        cv2.imwrite(img_path, img)
-        
-        # Store image path and label
-        image_paths[img_path] = emotion_idx
-    
+        try:
+            # Get emotion label
+            emotion_idx = row['emotion']
+            emotion = emotion_map.get(emotion_idx, 'unknown')
+
+            # Validate and convert pixel string to image
+            pixel_str = str(row['pixels'])
+            if not pixel_str or pixel_str == 'nan':
+                errors += 1
+                continue
+
+            pixels = np.array(pixel_str.split(), dtype='float32')
+
+            # Validate pixel count
+            if len(pixels) != 48 * 48:
+                print(f"Warning: Row {i} has {len(pixels)} pixels, expected 2304. Skipping.")
+                errors += 1
+                continue
+
+            img = pixels.reshape(48, 48).astype('uint8')
+
+            # Create filename
+            filename = f"{prefix}_{i:06d}_{emotion}.png"
+            img_path = os.path.join(output_dir, emotion, filename)
+
+            # Save image
+            cv2.imwrite(img_path, img)
+
+            # Store image path and label
+            image_paths[img_path] = emotion_idx
+
+        except Exception as e:
+            print(f"Error processing row {i}: {e}")
+            errors += 1
+            continue
+
     print(f"Images saved to {output_dir}")
-    
+    if errors > 0:
+        print(f"Encountered {errors} errors during conversion")
+
     return image_paths
 
 

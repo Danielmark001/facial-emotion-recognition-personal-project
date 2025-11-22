@@ -1,0 +1,98 @@
+# Multi-Agent System Configuration
+# Configuration for the facial emotion recognition multi-agent system
+
+# Orchestrator configuration
+orchestrator:
+  use_parallel_detection: true
+  detection_voting: "union"  # Options: "union", "majority"
+  use_temporal: true
+
+# Detection agents configuration
+detection:
+  # Enable/disable different detection methods
+  use_dnn: true
+  use_hog: false
+  use_haar: false
+
+  # DNN detector settings
+  dnn:
+    confidence_threshold: 0.5
+    model_path: "models/face_detector"
+
+  # HOG detector settings
+  hog:
+    # HOG has no specific parameters but will fallback to Haar if dlib unavailable
+
+  # Haar Cascade detector settings
+  haar:
+    scale_factor: 1.1
+    min_neighbors: 5
+    min_size: [30, 30]
+
+# Classification agents configuration
+classification:
+  # Use ensemble of models or single model
+  use_ensemble: true
+
+  # Ensemble classifier settings
+  ensemble:
+    model_paths:
+      - "models/expression_model.h5"
+      # Add more model paths for ensemble voting
+      # - "models/expression_model_v2.h5"
+      # - "models/expression_model_v3.h5"
+    voting_method: "soft"  # Options: "soft" (probability averaging), "hard" (majority vote)
+    input_shape: [48, 48, 1]
+
+  # Single classifier settings (used if use_ensemble: false)
+  single:
+    model_path: "models/expression_model.h5"
+    input_shape: [48, 48, 1]
+
+# Correction agents configuration
+correction:
+  # Enable/disable different correction methods
+  use_glasses_detection: true
+  use_smile_detection: true
+  use_bias_correction: true
+
+  # Glasses detection settings
+  glasses:
+    edge_threshold: 0.05
+    confidence_boost: 1.05
+
+  # Smile detection settings
+  smile:
+    min_neighbors: 20
+    brightness_threshold: 120
+    happy_boost: 0.1
+
+  # Bias correction settings
+  bias:
+    confidence_threshold: 0.6
+    emotion_priors:
+      neutral: 0.3
+      happy: 0.2
+      sad: 0.15
+      angry: 0.1
+      surprise: 0.1
+      fear: 0.08
+      disgust: 0.07
+
+# Temporal agent configuration
+temporal:
+  window_size: 5
+  smoothing_method: "moving_average"  # Options: "moving_average", "exponential", "median"
+  alpha: 0.3  # For exponential smoothing
+  max_tracked_faces: 10
+
+# Logging configuration
+logging:
+  level: "INFO"  # Options: "DEBUG", "INFO", "WARNING", "ERROR"
+  format: "[%(levelname)s] %(name)s: %(message)s"
+
+# Performance settings
+performance:
+  max_parallel_workers: 3
+  enable_gpu: true
+  batch_processing: false

@@ -1,0 +1,327 @@
+# Performance Optimization Configuration
+# Configuration file for facial emotion recognition system optimization
+
+# =============================================================================
+# FRAME PROCESSING CONFIGURATION
+# =============================================================================
+frame_processing:
+  # Target frames per second
+  target_fps: 30
+
+  # Frame skipping configuration
+  frame_skipping:
+    enabled: true
+    min_skip: 0        # Minimum frames to skip
+    max_skip: 3        # Maximum frames to skip
+    adaptive: true     # Dynamically adjust based on current FPS
+
+  # Frame resolution
+  capture_resolution:
+    width: 640
+    height: 480
+
+  # Processing resolution (lower = faster)
+  processing_resolution:
+    width: 640
+    height: 480
+
+# =============================================================================
+# GPU OPTIMIZATION CONFIGURATION
+# =============================================================================
+gpu:
+  # Enable GPU acceleration
+  enabled: true
+
+  # GPU memory limit (MB, null for unlimited)
+  memory_limit: null
+
+  # Allow dynamic memory growth
+  allow_growth: true
+
+  # Enable mixed precision (float16) for 2-3x speedup on modern GPUs
+  mixed_precision: false
+
+  # TensorFlow GPU options
+  tensorflow:
+    # Limit GPU memory fraction (0.0-1.0)
+    per_process_gpu_memory_fraction: 0.8
+
+    # Allow soft placement of operations
+    allow_soft_placement: true
+
+    # Log device placement for debugging
+    log_device_placement: false
+
+# =============================================================================
+# MODEL OPTIMIZATION CONFIGURATION
+# =============================================================================
+model:
+  # Model quantization for faster inference
+  quantization:
+    enabled: false      # Enable quantized model (float16)
+    save_quantized: true
+    quantized_model_path: "models/trained/expression_model_quantized.tflite"
+
+  # Prediction caching
+  caching:
+    enabled: true
+    cache_size: 256     # Number of predictions to cache
+
+  # Batch processing
+  batch_processing:
+    enabled: false
+    batch_size: 8
+    timeout_ms: 50      # Max time to wait for batch to fill
+
+  # Model input shape
+  input_shape:
+    width: 48
+    height: 48
+    channels: 1
+
+  # Confidence threshold for predictions
+  confidence_threshold: 0.4
+
+# =============================================================================
+# FACE DETECTION CONFIGURATION
+# =============================================================================
+face_detection:
+  # Detection method: "dnn", "haar", or "hog"
+  method: "haar"
+
+  # Confidence threshold for DNN method
+  confidence_threshold: 0.5
+
+  # Detection optimization
+  optimization:
+    # Skip detection every N frames (use tracking instead)
+    detection_interval: 1
+
+    # Minimum face size (pixels)
+    min_face_size: 30
+
+    # Maximum faces to detect per frame
+    max_faces: 5
+
+  # DNN face detector settings
+  dnn:
+    input_size: 300
+    scale_factor: 1.0
+    mean_values: [104, 117, 123]
+
+  # Haar cascade settings
+  haar:
+    scale_factor: 1.1
+    min_neighbors: 5
+
+# =============================================================================
+# MULTI-THREADING CONFIGURATION
+# =============================================================================
+threading:
+  # Enable threaded video stream
+  threaded_stream: true
+
+  # Thread pool for parallel face processing
+  thread_pool:
+    enabled: false
+    num_threads: 4
+
+  # Queue sizes
+  frame_queue_size: 128
+  result_queue_size: 128
+
+# =============================================================================
+# MEMORY OPTIMIZATION CONFIGURATION
+# =============================================================================
+memory:
+  # Enable memory optimization
+  enabled: true
+
+  # Frame caching
+  frame_cache_size: 128
+
+  # Garbage collection threshold (run GC every N frames)
+  gc_threshold: 100
+
+  # OpenCV optimization
+  opencv:
+    use_optimized: true
+    num_threads: 0      # 0 = disable OpenCV threading (we handle it)
+
+# =============================================================================
+# MONITORING CONFIGURATION
+# =============================================================================
+monitoring:
+  # Enable monitoring system
+  enabled: true
+
+  # Monitoring update interval (seconds)
+  update_interval: 1.0
+
+  # Metrics history size
+  history_size: 1000
+
+  # Confidence tracking window
+  confidence_window: 1000
+
+  # Resource monitoring
+  resource_monitoring:
+    enabled: true
+    update_interval: 1.0
+
+  # Agent health monitoring
+  agent_health:
+    enabled: true
+    heartbeat_timeout: 5.0
+
+  # Dashboard server
+  dashboard:
+    enabled: false
+    host: "0.0.0.0"
+    port: 5000
+    auto_open: false
+
+# =============================================================================
+# PROFILING CONFIGURATION
+# =============================================================================
+profiling:
+  # Enable profiling
+  enabled: false
+
+  # CPU profiling
+  cpu_profiling: false
+
+  # Memory profiling
+  memory_profiling: false
+
+  # Performance profiling
+  performance_profiling: true
+
+  # Export profiling results
+  export:
+    enabled: false
+    output_dir: "profiling_results"
+    format: "json"      # "json" or "prof"
+
+# =============================================================================
+# PREDICTION SMOOTHING CONFIGURATION
+# =============================================================================
+smoothing:
+  # Enable temporal smoothing to reduce flickering
+  enabled: true
+
+  # Smoothing factor (0.0-1.0, higher = more smoothing)
+  factor: 0.3
+
+  # Temporal consistency (majority voting)
+  temporal_consistency:
+    enabled: true
+    window_size: 5      # Number of recent predictions to consider
+
+# =============================================================================
+# LOGGING CONFIGURATION
+# =============================================================================
+logging:
+  # Log level: "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  level: "INFO"
+
+  # Performance logging
+  log_fps: true
+  log_latency: true
+  log_resource_usage: false
+
+  # Log file
+  file:
+    enabled: false
+    path: "logs/performance.log"
+    max_size_mb: 10
+    backup_count: 3
+
+# =============================================================================
+# PRESETS
+# =============================================================================
+# Pre-configured optimization presets for different use cases
+
+presets:
+  # High performance - prioritize speed over quality
+  high_performance:
+    frame_processing:
+      target_fps: 60
+    frame_skipping:
+      max_skip: 5
+    model:
+      quantization:
+        enabled: true
+      caching:
+        enabled: true
+        cache_size: 512
+    face_detection:
+      method: "haar"
+      optimization:
+        detection_interval: 3
+    threading:
+      threaded_stream: true
+      thread_pool:
+        enabled: true
+
+  # Balanced - balance between speed and quality
+  balanced:
+    frame_processing:
+      target_fps: 30
+    frame_skipping:
+      max_skip: 3
+    model:
+      quantization:
+        enabled: false
+      caching:
+        enabled: true
+    face_detection:
+      method: "haar"
+    threading:
+      threaded_stream: true
+
+  # High quality - prioritize quality over speed
+  high_quality:
+    frame_processing:
+      target_fps: 20
+    frame_skipping:
+      enabled: false
+    model:
+      quantization:
+        enabled: false
+      caching:
+        enabled: false
+    face_detection:
+      method: "dnn"
+      confidence_threshold: 0.7
+    threading:
+      threaded_stream: false
+
+  # Low resource - for systems with limited resources
+  low_resource:
+    frame_processing:
+      target_fps: 15
+      capture_resolution:
+        width: 320
+        height: 240
+    frame_skipping:
+      max_skip: 4
+    model:
+      quantization:
+        enabled: true
+      caching:
+        enabled: true
+    face_detection:
+      method: "haar"
+      optimization:
+        max_faces: 3
+    memory:
+      frame_cache_size: 32
+      gc_threshold: 50
+
+# =============================================================================
+# CURRENT PRESET
+# =============================================================================
+# Active preset: "balanced", "high_performance", "high_quality", or "low_resource"
+# Set to null to use custom configuration above
+active_preset: null
